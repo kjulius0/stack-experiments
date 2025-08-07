@@ -1,0 +1,195 @@
+version: '3'
+
+vars:
+  DATABASE_URL: postgresql://postgres:password@localhost:5432/myapp
+  
+tasks:
+  # Database tasks
+  db:setup:
+    desc: Setup database with Prisma schema and migrations
+    dir: database_service
+    cmds:
+      - npm install
+      - npx prisma db push
+      - npx prisma generate
+
+  db:migrate:
+    desc: Create and apply database migrations
+    dir: database_service
+    cmds:
+      - npx prisma migrate dev
+
+  db:reset:
+    desc: Reset database and apply all migrations
+    dir: database_service
+    cmds:
+      - npx prisma migrate reset --force
+
+  # Code generation tasks
+  generate:proto:
+    desc: Generate gRPC code from proto files
+    cmds:
+      - mkdir -p services/api-server/proto
+      - protoc --proto_path=proto --go_out=services/api-server/proto --go_opt=paths=source_relative --go-grpc_out=services/api-server/proto --go-grpc_opt=paths=source_relative proto/*.proto
+      - cd services/llm-service && uv run python -m grpc_tools.protoc --proto_path=../../proto --python_out=. --grpc_python_out=. ../../proto/*.proto
+
+  generate:openapi:
+    desc: Generate OpenAPI specification from Go swaggo annotations
+    dir: services/api-server
+    cmds:
+      - go run github.com/swaggo/swag/cmd/swag@latest init --output docs --parseDependency
+
+  generate:ts-client:
+    desc: Generate TypeScript client from OpenAPI spec
+    deps: [generate:openapi]
+    dir: web
+    cmds:
+      - mkdir -p src/api
+      - openapi-generator-cli generate -i ../services/api-server/docs/swagger.json -g typescript-axios -o src/api --additional-properties=supportsES6=true,withSeparateModelsAndApi=true,apiPackage=api,modelPackage=models
+
+  generate:db:
+    desc: Generate database client code for all services
+    deps: [generate:db:go, generate:db:python]
+
+  generate:all:
+    desc: Generate all code (proto, openapi, ts-client, db)
+    deps: [generate:proto, generate:ts-client, generate:db]
+
+  generate:db:go:
+    desc: Generate BOB models for Go service
+    dir: services/api-server
+    cmds:
+      - go run github.com/stephenafamo/bob/gen/bobgen-psql@latest
+
+  generate:db:python:
+    desc: Generate SQLModel models for Python service
+    dir: services/llm-service
+    cmds:
+      - uv run sqlacodegen --generator sqlmodel postgresql://postgres:password@localhost:5432/myapp > models.py
+
+  # Development tasks
+  dev:
+    desc: Start all services in development mode
+    deps: [dev:go, dev:python, dev:web]
+
+  dev:go:
+    desc: Start Go API server in development mode
+    dir: services/api-server
+    cmds:
+      - go run main.go
+
+  dev:python:
+    desc: Start Python LLM gRPC service in development mode
+    dir: services/llm-service
+    cmds:
+      - uv run python main.py
+
+  dev:web:
+    desc: Start React frontend in development mode
+    dir: web
+    cmds:
+      - npm run dev
+
+
+  # Test tasks
+  test:
+    desc: Run all tests
+    deps: [test:go, test:python]
+
+  test:setup:
+    desc: Start test database
+    cmds:
+      - echo "🧪 Starting test database..."
+      - docker-compose -f docker-compose.testdb.yml up -d
+      - echo "⏳ Waiting for test database to be ready..."
+      - timeout 30s bash -c 'until docker-compose -f docker-compose.testdb.yml exec postgres-test pg_isready -U postgres; do sleep 1; done'
+      - echo "✅ Test database ready at localhost:5433"
+
+  test:teardown:
+    desc: Stop and clean test database
+    cmds:
+      - docker-compose -f docker-compose.testdb.yml down -v
+      - echo "🧹 Test database cleaned up"
+
+  test:go:
+    desc: Run Go tests
+    dir: services/api-server
+    env:
+      DATABASE_URL: postgresql://postgres:password@localhost:5433/myapp_test?sslmode=disable
+    cmds:
+      - go test ./...
+
+  test:python:
+    desc: Run Python tests
+    dir: services/llm-service
+    env:
+      DATABASE_URL: postgresql://postgres:password@localhost:5433/myapp_test
+    cmds:
+      - uv run pytest
+
+  # Lint tasks
+  lint:
+    desc: Run linting for all services
+    deps: [lint:go, lint:python, lint:web]
+
+  lint:go:
+    desc: Run Go linter
+    dir: services/api-server
+    cmds:
+      - golangci-lint run
+
+  lint:python:
+    desc: Run Python linter
+    dir: services/llm-service
+    cmds:
+      - uv run ruff check
+
+  lint:web:
+    desc: Run web linter
+    dir: web
+    cmds:
+      - npm run lint
+
+  # Docker tasks
+  docker:build:
+    desc: Build all Docker images
+    cmds:
+      - docker-compose build
+
+  docker:up:
+    desc: Start all services with Docker Compose
+    cmds:
+      - docker-compose up
+
+  docker:upd:
+    desc: Start all services with Docker Compose with the -d flag
+    cmds:
+      - docker-compose up -d
+
+  docker:down:
+    desc: Stop all Docker services
+    cmds:
+      - docker-compose down
+
+  docker:logs:
+    desc: Show logs from all Docker services
+    cmds:
+      - docker-compose logs -f
+
+  # Setup tasks
+  setup:
+    desc: Initial project setup
+    cmds:
+      - task: db:setup
+      - task: generate:all
+      - echo "✅ Project setup complete!"
+
+  clean:
+    desc: Clean up generated files and caches
+    cmds:
+      - rm -rf services/api-server/bin
+      - rm -rf services/api-server/models
+      - rm -rf services/llm-service/models.py
+      - rm -rf web/dist
+      - rm -rf web/node_modules
+      - rm -rf database_service/node_modules

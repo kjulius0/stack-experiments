@@ -1,0 +1,10 @@
+output: "models"
+pkgname: "models"
+no_factory: false
+no_tests: false
+
+psql:
+  dsn: "postgresql://postgres:password@localhost:5432/myapp?sslmode=disable"
+  exclude:
+    # Exclude Prisma internal tables
+    - "_prisma_migrations"

@@ -1,0 +1,35 @@
+syntax = "proto3";
+
+package llm;
+
+option go_package = "api-server/proto/llm";
+
+// LLM Service provides mock language model functionality
+service LLMService {
+    // SendMessage processes a message and returns streaming response
+    rpc SendMessage(MessageRequest) returns (stream MessageChunk);
+
+    // Health check for service availability
+    rpc Health(HealthRequest) returns (HealthResponse);
+}
+
+// Request message containing the user message and context
+message MessageRequest {
+    string content = 1;      // The message content to process
+    string user_id = 2;      // ID of the user sending the message
+}
+
+// Streaming response chunk
+message MessageChunk {
+    string text = 1;         // Piece of the response text
+    bool is_final = 2;       // Whether this is the final chunk
+}
+
+// Health check request (empty for now)
+message HealthRequest {}
+
+// Health check response
+message HealthResponse {
+    string status = 1;       // Service status (e.g., "SERVING")
+    string version = 2;      // Service version
+}

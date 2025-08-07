@@ -1,0 +1,186 @@
+basePath: /
+definitions:
+  main.ErrorResponse:
+    properties:
+      error:
+        example: Invalid request
+        type: string
+    type: object
+  main.HealthResponse:
+    properties:
+      status:
+        example: healthy
+        type: string
+    type: object
+  main.MagicLinkRequest:
+    properties:
+      email:
+        example: user@example.com
+        type: string
+    required:
+    - email
+    type: object
+  main.MagicLinkResponse:
+    properties:
+      message:
+        example: magic link sent to server logs (check console)
+        type: string
+    type: object
+  main.UserResponse:
+    properties:
+      email:
+        example: user@example.com
+        type: string
+      id:
+        example: user-123
+        type: string
+      isCustomer:
+        example: true
+        type: boolean
+    type: object
+  main.VerifyTokenRequest:
+    properties:
+      token:
+        example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+        type: string
+    required:
+    - token
+    type: object
+  main.VerifyTokenResponse:
+    properties:
+      access_token:
+        example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+        type: string
+      user:
+        $ref: '#/definitions/main.UserResponse'
+    type: object
+host: localhost:8000
+info:
+  contact: {}
+  description: This is a demo API for a chat application with magic link authentication.
+  title: Chat Demo API
+  version: 1.0.0
+paths:
+  /api/chat/stream:
+    get:
+      description: Stream AI chat response using Server-Sent Events (SSE)
+      parameters:
+      - description: Message to send to AI
+        in: query
+        name: message
+        required: true
+        type: string
+      produces:
+      - text/event-stream
+      responses:
+        "200":
+          description: Server-Sent Events stream
+          schema:
+            type: string
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+      security:
+      - bearerAuth: []
+      summary: Stream Chat Response
+      tags:
+      - chat
+  /auth/magic-link:
+    post:
+      consumes:
+      - application/json
+      description: Generate a magic link for email-based authentication
+      parameters:
+      - description: Magic link request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/main.MagicLinkRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.MagicLinkResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+      summary: Generate Magic Link
+      tags:
+      - auth
+  /auth/verify-token:
+    post:
+      consumes:
+      - application/json
+      description: Verify a magic link token and return access token with user information
+      parameters:
+      - description: Token verification request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/main.VerifyTokenRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.VerifyTokenResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+      summary: Verify Magic Link Token
+      tags:
+      - auth
+  /health:
+    get:
+      description: Get the health status of the API
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.HealthResponse'
+      summary: Health Check
+      tags:
+      - health
+schemes:
+- http
+securityDefinitions:
+  bearerAuth:
+    description: Enter JWT token with Bearer prefix
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"
