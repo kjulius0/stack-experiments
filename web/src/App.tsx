@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom'
+import { setAuthToken } from './api/config'
 import Login from './components/Login'
 import Chat from './components/Chat'
 import VerifyToken from './components/VerifyToken'
@@ -18,7 +19,6 @@ interface AuthData {
 
 function App() {
   const [user, setUser] = useState<User | null>(null)
-  const [token, setToken] = useState<string | null>(null)
 
   // Check for token in localStorage on mount
   useEffect(() => {
@@ -26,15 +26,18 @@ function App() {
     const savedUser = localStorage.getItem('user_data')
     
     if (savedToken && savedUser) {
-      setToken(savedToken)
       setUser(JSON.parse(savedUser))
+      // Configure API clients with the saved token
+      setAuthToken(savedToken)
     }
   }, [])
 
   // Login success handler
   const handleLoginSuccess = (authData: AuthData) => {
-    setToken(authData.access_token)
     setUser(authData.user)
+    
+    // Configure API clients with the new token
+    setAuthToken(authData.access_token)
     
     // Save to localStorage
     localStorage.setItem('auth_token', authData.access_token)
@@ -43,8 +46,11 @@ function App() {
 
   // Logout handler
   const handleLogout = () => {
-    setToken(null)
     setUser(null)
+    
+    // Clear API client authentication
+    setAuthToken(null)
+    
     localStorage.removeItem('auth_token')
     localStorage.removeItem('user_data')
   }
@@ -74,7 +80,7 @@ function App() {
               path="/" 
               element={
                 user ? (
-                  <Chat token={token} />
+                  <Chat />
                 ) : (
                   <Login onLoginSuccess={handleLoginSuccess} />
                 )

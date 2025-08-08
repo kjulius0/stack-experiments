@@ -376,6 +376,8 @@ func chatStreamHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-cache")
 	w.Header().Set("Connection", "keep-alive")
 	w.Header().Set("Access-Control-Allow-Origin", "*")
+	w.Header().Set("X-Accel-Buffering", "no") // Disable nginx buffering
+	w.Header().Set("Transfer-Encoding", "chunked")
 
 	flusher := w.(http.Flusher)
 	writeSSE := func(event, data string) {
@@ -417,15 +419,10 @@ func chatStreamHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		logger.Debug("Received chunk from LLM",
-			slog.String("user_id", claims.UserID),
-			slog.String("text_preview", chunk.Text[:min(50, len(chunk.Text))]),
-			slog.Bool("is_final", chunk.IsFinal))
-
 		writeSSE("message", chunk.Text)
 
 		if chunk.IsFinal {
-			logger.Info("Stream completed with final chunk", slog.String("user_id", claims.UserID))
+			logger.Debug("Stream completed with final chunk", slog.String("user_id", claims.UserID))
 			writeSSE("end", "Stream completed")
 			return
 		}

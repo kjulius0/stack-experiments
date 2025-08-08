@@ -23,7 +23,7 @@ func CreateToken(userID, email string, isCustomer bool, secret string) (string, 
 		Email:      email,
 		IsCustomer: isCustomer,
 		RegisteredClaims: jwt.RegisteredClaims{
-			ExpiresAt: jwt.NewNumericDate(time.Now().Add(10 * time.Minute)),
+			ExpiresAt: jwt.NewNumericDate(time.Now().Add(24 * time.Hour)),
 			IssuedAt:  jwt.NewNumericDate(time.Now()),
 		},
 	}
@@ -52,3 +52,4 @@ func ValidateToken(tokenString, secret string) (*AuthClaims, error) {
 
 	return nil, fmt.Errorf("invalid token")
 }
+
