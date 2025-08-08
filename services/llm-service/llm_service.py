@@ -9,31 +9,34 @@ from models import Message, User
 
 
 # Database connection
-DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://postgres:password@localhost:5432/myapp")
+DATABASE_URL = os.getenv(
+    "DATABASE_URL", "postgresql://postgres:password@localhost:5432/myapp"
+)
 engine = create_engine(DATABASE_URL)
 
 
 def store_message(session: Session, content: str, user_id: str) -> Message:
     """Store a message in the database and return the created message"""
-    
+
     # Just store the message - user validation is handled by the Go backend
     message = Message(
-        id=str(uuid4()),
-        content=content,
-        userId=user_id,
-        createdAt=datetime.utcnow()
+        id=str(uuid4()), content=content, userId=user_id, createdAt=datetime.utcnow()
     )
-    
+
     session.add(message)
     session.commit()
     session.refresh(message)
-    
+
     return message
 
 
 def get_user_messages(session: Session, user_id: str) -> List[Message]:
     """Get all messages for a user, ordered by creation time (most recent first)"""
-    statement = select(Message).where(Message.userId == user_id).order_by(Message.createdAt.desc())
+    statement = (
+        select(Message)
+        .where(Message.userId == user_id)
+        .order_by(Message.createdAt.desc())
+    )
     return list(session.exec(statement))
 
 
@@ -50,14 +53,14 @@ async def get_hardcoded_llm_response() -> str:
 async def stream_response_tokens(response_text: str):
     """Stream the response text token by token (word by word with small delays)"""
     words = response_text.split()
-    
+
     for i, word in enumerate(words):
         # Add space except for the first word
         token = word if i == 0 else f" {word}"
-        is_final = (i == len(words) - 1)
-        
+        is_final = i == len(words) - 1
+
         yield token, is_final
-        
+
         # Small delay to simulate streaming
         await asyncio.sleep(0.1)
 
@@ -65,3 +68,4 @@ async def stream_response_tokens(response_text: str):
 def get_database_session() -> Session:
     """Get a database session"""
     return Session(engine)
+
