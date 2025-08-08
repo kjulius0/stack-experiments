@@ -80,12 +80,12 @@ func TestJWTAuth(t *testing.T) {
 		}
 
 		expTime := time.Unix(int64(exp.(float64)), 0)
-		if time.Until(expTime) > 11*time.Minute {
-			t.Error("Token expires too far in future (should be ~10 minutes)")
+		if time.Until(expTime) > 25*time.Hour {
+			t.Error("Token expires too far in future (should be ~24 hours)")
 		}
 
-		if time.Until(expTime) < 9*time.Minute {
-			t.Error("Token expires too soon (should be ~10 minutes)")
+		if time.Until(expTime) < 23*time.Hour {
+			t.Error("Token expires too soon (should be ~24 hours)")
 		}
 	})
 

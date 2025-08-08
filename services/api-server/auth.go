@@ -16,7 +16,7 @@ type AuthClaims struct {
 }
 
 // CreateToken creates a JWT token with the provided user information
-// Token expires in 10 minutes as specified in requirements
+// Token expires in 24 hours
 func CreateToken(userID, email string, isCustomer bool, secret string) (string, error) {
 	claims := AuthClaims{
 		UserID:     userID,

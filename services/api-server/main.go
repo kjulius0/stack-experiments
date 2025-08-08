@@ -24,6 +24,7 @@ import (
 	"os"
 	"strings"
 
+	_ "api-server/docs"
 	"api-server/models"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"

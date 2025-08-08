@@ -42,7 +42,7 @@ class LLMService(LLMServiceServicer):
             # Stream the response token by token
             async for token, is_final in stream_response_tokens(response_text):
                 chunk = MessageChunk(text=token, is_final=is_final)
-                return chunk
+                yield chunk
 
             logger.info(f"Completed streaming response to user {request.user_id}")
 
@@ -83,4 +83,3 @@ async def serve():
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO)
     asyncio.run(serve())
-

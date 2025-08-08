@@ -3,14 +3,21 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 	"time"
 )
 
 func TestAPIEndpoints(t *testing.T) {
+	// Initialize logger for tests
+	logger = slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{
+		Level: slog.LevelError, // Reduce noise in tests
+	}))
+	
 	t.Run("POST /auth/magic-link generates magic link", func(t *testing.T) {
 		router := setupRouter()
 
