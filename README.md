@@ -29,7 +29,6 @@ A demonstration chat application built with a Go API server, Python LLM service,
 - Go 1.24+
 - Node.js 18+
 - Python 3.12+
-- PostgreSQL 16+
 - Docker & Docker Compose
 
 ### Initial Setup
